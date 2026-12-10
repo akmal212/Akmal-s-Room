@@ -1,0 +1,114 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
+import Icon from "./Icon";
+import { getConfig, isLoaded, loadConfig } from "@/lib/config";
+import { connect, connection } from "@/lib/mqtt";
+import { notify, useStore } from "@/lib/store";
+import { useToast } from "@/lib/toast";
+
+const PAGES = [
+  { href: "/", icon: "home", label: "Home" },
+  { href: "/light", icon: "bulb", label: "Light" },
+  { href: "/led", icon: "strip", label: "LED Strip" },
+  { href: "/fan", icon: "fan", label: "Fan" },
+  { href: "/ac", icon: "ac", label: "AC" },
+  { href: "/computer", icon: "pc", label: "Computers" },
+  { href: "/window", icon: "window", label: "Window" },
+  { href: "/settings", icon: "gear", label: "Settings" },
+];
+const DOT = { on: "dot on", demo: "dot on", connecting: "dot", off: "dot" } as const;
+const SIDEBAR_KEY = "kamar-sidebar";
+
+function Menu({ path, onPick }: { path: string; onPick?: () => void }) {
+  return (
+    <nav className="menu" aria-label="Main navigation">
+      {PAGES.map((p) => (
+        <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} title={p.label} onClick={onPick}>
+          <Icon name={p.icon} />
+          <span>{p.label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const message = useToast();
+  const version = useStore();
+  const ready = isLoaded();
+  const toastRef = useRef<HTMLDivElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+
+  // Setelan ada di localStorage, jadi isi halaman baru digambar setelah termuat di browser.
+  useEffect(() => {
+    loadConfig();
+    connect();
+    notify();
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", notify);
+    return () => media.removeEventListener("change", notify);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const { theme } = getConfig();
+    const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector<HTMLMetaElement>("meta[name=theme-color]")?.setAttribute("content", dark ? "#111613" : "#F0F4E8");
+  }, [ready, version]);
+
+  // Popover dibuka ulang tiap pesan supaya toast berada di atas lembar/dialog.
+  useEffect(() => {
+    const el = toastRef.current;
+    if (!el?.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    el.showPopover();
+  }, [message, ready]);
+
+  if (!ready) return <p className="app mute">Loading…</p>;
+
+  const mini = localStorage.getItem(SIDEBAR_KEY) === "mini";
+  const toggleSidebar = () => {
+    localStorage.setItem(SIDEBAR_KEY, mini ? "full" : "mini");
+    notify();
+  };
+  const closeDrawer = () => drawer.current?.close();
+  const room = getConfig().room;
+
+  return (
+    <div className={`shell${mini ? " mini" : ""}`}>
+      <aside className="side">
+        <div className="brand">
+          <span>{room}</span>
+          <button type="button" className="tbtn" aria-label={mini ? "Open sidebar" : "Close sidebar"} aria-expanded={!mini} onClick={toggleSidebar}>
+            <Icon name={mini ? "menu" : "chevl"} />
+          </button>
+        </div>
+        <Menu path={path} />
+      </aside>
+
+      <header className="top">
+        <button type="button" className="tbtn" aria-label="Open menu" onClick={() => drawer.current?.showModal()}><Icon name="menu" /></button>
+        <b className="grow">{room}</b>
+        <i className={DOT[connection()]} title={connection()} />
+      </header>
+
+      <main key={path} className="app enter">{children}</main>
+
+      <dialog ref={drawer} className="drawer" aria-label="Menu" onClick={(e) => e.target === drawer.current && closeDrawer()}>
+        <div className="panel">
+          <div className="brand">
+            <span>{room}</span>
+            <button type="button" className="tbtn" aria-label="Close menu" onClick={closeDrawer}><Icon name="x" /></button>
+          </div>
+          <Menu path={path} onPick={closeDrawer} />
+        </div>
+      </dialog>
+
+      <div ref={toastRef} popover="manual" className={`toast${message ? " show" : ""}`} role="status" aria-live="polite">{message}</div>
+    </div>
+  );
+}

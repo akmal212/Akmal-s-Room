@@ -1,0 +1,88 @@
+"use client";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import Icon from "./Icon";
+import { Confirm, OnlineTag, PageHeader } from "./ui";
+import { infoOf, isOnline, lastSeen, uptimeOf } from "@/lib/devices/common";
+import { duration } from "@/lib/format";
+import { publish } from "@/lib/mqtt";
+import { useTick } from "@/lib/store";
+import { toast } from "@/lib/toast";
+
+export function DeviceHeader({ id, title, sub }: { id: string; title: string; sub?: string }) {
+  useTick();
+  const online = isOnline(id);
+  const up = uptimeOf(id);
+  const seen = lastSeen(id);
+  const state = online ? ` · up ${up == null ? "–" : duration(up)}` : seen ? ` · last online ${seen}` : "";
+  return <PageHeader title={title} sub={sub ?? `Firmware ${infoOf(id).fw ?? "–"}${state}`} right={<OnlineTag online={online} />} />;
+}
+
+export function NoDevice({ title, type }: { title: string; type: string }) {
+  return (
+    <>
+      <PageHeader title={title} sub="No device yet" />
+      <div className="empty">Add a device of type {type} in Settings.</div>
+      <Link href="/settings" className="btn p">Open Settings</Link>
+    </>
+  );
+}
+
+/** Baris bawah kartu status saat perangkat offline. */
+export function OfflineFoot({ id }: { id: string }) {
+  const seen = lastSeen(id);
+  return (
+    <>
+      {seen && (
+        <div className="row" style={{ gap: 8, fontSize: 13.5, fontWeight: 800 }}>
+          <Icon name="clock" size={18} stroke={2.4} />
+          <span>Last online {seen}</span>
+        </div>
+      )}
+      <div className="sm" style={{ opacity: 0.8 }}>The device is not connected to the broker</div>
+    </>
+  );
+}
+
+export function CardTitle({ icon, title, sub }: { icon: string; title: string; sub: ReactNode }) {
+  return (
+    <div className="row">
+      <div className="ibox" style={{ background: "var(--card2)", color: "var(--fg)" }}><Icon name={icon} /></div>
+      <div className="grow">
+        <h2>{title}</h2>
+        <div className="sm mute">{sub}</div>
+      </div>
+    </div>
+  );
+}
+
+export function DeviceCard({ id, name, portalText }: { id: string; name: string; portalText?: string }) {
+  const info = infoOf(id);
+  const online = isOnline(id);
+  const [ask, setAsk] = useState<"reboot" | "portal" | null>(null);
+  const reboot = (
+    <button type="button" className={`btn d${portalText ? "" : " w"}`} disabled={!online} onClick={() => setAsk("reboot")}>
+      <Icon name="power" size={18} stroke={2.4} />Reboot
+    </button>
+  );
+  return (
+    <section className="card">
+      <CardTitle icon="chip" title={portalText ? "WiFi and device" : "Device"} sub={info.ip ? `${info.ip} · ${info.rssi} dBm` : "No info from the device yet"} />
+      <div className="fldrow">
+        <div className="fld"><span className="sm mute">Firmware</span><b>{info.fw ?? "–"}</b></div>
+        <div className="fld"><span className="sm mute">Last reset</span><b>{info.reset ?? "–"}</b></div>
+      </div>
+      {portalText ? (
+        <>
+          <div className="grid2" style={{ gap: 10 }}>
+            <button type="button" className="btn" disabled={!online} onClick={() => setAsk("portal")}>Setup portal</button>
+            {reboot}
+          </div>
+          <div className="note">{portalText}</div>
+        </>
+      ) : reboot}
+      {ask === "reboot" && <Confirm title={`Reboot ${name}?`} text="The device restarts for about 10 seconds and goes offline briefly." ok="Reboot" danger onClose={() => setAsk(null)} onOk={() => { publish(id, "cmd", "/reboot"); toast("Reboot command sent"); }} />}
+      {ask === "portal" && <Confirm title="Open the setup portal?" text={portalText!} ok="Open" onClose={() => setAsk(null)} onOk={() => publish(id, "cmd", "/portal")} />}
+    </section>
+  );
+}

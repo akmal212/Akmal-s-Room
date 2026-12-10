@@ -1,0 +1,56 @@
+# Akmal's Room
+
+A web dashboard for controlling the devices in my room: lights, LED strip, fan, air conditioner, window sensor, and Wake-on-LAN for computers. The devices are ESP32 and ESP8266 boards, and the browser talks to them over MQTT.
+
+Built with Next.js, React, and TypeScript. It works on phones and desktops.
+
+## Features
+
+| Page | What it does |
+|---|---|
+| Home | Weather, device tiles, all on / all off, recent activity |
+| Light | Two relays, a dimmer, and daily on/off times |
+| LED Strip | Color, brightness, animation effects, and weekly schedules |
+| Fan | On/off, running time, and where the last change came from |
+| AC | Midea (COOLIX) IR remote: modes, fan speed, temperature, swing, sleep, turbo, timers |
+| Computers | Network scan, ping, and Wake-on-LAN |
+| Window | Open/closed state, distance threshold, and calibration |
+| Settings | Theme, names, weather city, MQTT broker, and device IDs |
+
+There is also a **demo mode** with simulated devices, so you can try everything without any hardware.
+
+## Run it
+
+You need Node.js 20.9 or newer.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:3000, then either turn on demo mode or add your device IDs in **Settings**.
+
+## How it works
+
+```
+Browser  <--  MQTT over WebSocket  -->  Broker  <--  MQTT  -->  ESP32 / ESP8266
+```
+
+- There is no backend. Every page is static, and the browser connects to the broker directly.
+- Settings and device IDs are stored in the browser (`localStorage`).
+- Topics follow the pattern `home/<deviceID>/...`.
+- IR is one-way, so the AC state shown is tracked from the commands that were sent or received, not reported by the AC.
+
+## Deploy to Vercel
+
+Import the repository and set **Root Directory** to `web`.
+
+## Security
+
+The default broker is the public EMQX broker, which has no login. **A device ID is the only thing protecting a device**, so keep the IDs private:
+
+- Never commit them. `.env*` files are ignored by Git.
+- Do not set `NEXT_PUBLIC_DEVICES` on a public deployment, because its value ends up in the JavaScript that anyone can read.
+
+The device firmware is not included in this repository.

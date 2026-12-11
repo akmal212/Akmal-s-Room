@@ -1,10 +1,14 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import Icon from "./Icon";
+import Login from "./Login";
 import { getConfig, isLoaded, loadConfig } from "@/lib/config";
+import { DEFAULT_LOGO } from "@/lib/logo";
 import { connect, connection } from "@/lib/mqtt";
+import { checkSession, getSession } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
 import { useToast } from "@/lib/toast";
 
@@ -45,8 +49,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // Setelan ada di localStorage, jadi isi halaman baru digambar setelah termuat di browser.
   useEffect(() => {
     loadConfig();
-    connect();
+    // sudah pernah login di sini: langsung sambung, sesi dicek di belakang
+    if (getConfig().managed) connect();
     notify();
+    checkSession();
     const media = matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", notify);
     return () => media.removeEventListener("change", notify);
@@ -60,6 +66,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
     document.querySelector<HTMLMetaElement>("meta[name=theme-color]")?.setAttribute("content", dark ? "#111613" : "#F0F4E8");
   }, [ready, version]);
 
+  // Ikon tab, ikon layar utama, dan manifest mengikuti logo terpilih.
+  useEffect(() => {
+    if (!ready) return;
+    const { logo, room } = getConfig();
+    const src = logo || DEFAULT_LOGO;
+    const query = new URLSearchParams({ logo: src, name: room });
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((l) => l.setAttribute("href", src));
+    document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/manifest.webmanifest?${query}`);
+  }, [ready, version, path]);
+
   // Popover dibuka ulang tiap pesan supaya toast berada di atas lembar/dialog.
   useEffect(() => {
     const el = toastRef.current;
@@ -68,7 +84,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
     el.showPopover();
   }, [message, ready]);
 
-  if (!ready) return <p className="app mute">Loading…</p>;
+  const session = getSession();
+  if (!ready || (session === "checking" && !getConfig().managed)) return <p className="app mute">Loading…</p>;
+  const { room, logo: chosen } = getConfig();
+  const logo = chosen || DEFAULT_LOGO;
+  if (session === "out") return <Login room={room} logo={logo} />;
 
   const mini = localStorage.getItem(SIDEBAR_KEY) === "mini";
   const toggleSidebar = () => {
@@ -76,13 +96,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
     notify();
   };
   const closeDrawer = () => drawer.current?.close();
-  const room = getConfig().room;
 
   return (
     <div className={`shell${mini ? " mini" : ""}`}>
       <aside className="side">
         <div className="brand">
-          <span>{room}</span>
+          <span className="who"><img className="logo" src={logo} alt="" />{room}</span>
           <button type="button" className="tbtn" aria-label={mini ? "Open sidebar" : "Close sidebar"} aria-expanded={!mini} onClick={toggleSidebar}>
             <Icon name={mini ? "menu" : "chevl"} />
           </button>
@@ -92,6 +111,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <header className="top">
         <button type="button" className="tbtn" aria-label="Open menu" onClick={() => drawer.current?.showModal()}><Icon name="menu" /></button>
+        <img className="logo" src={logo} alt="" />
         <b className="grow">{room}</b>
         <i className={DOT[connection()]} title={connection()} />
       </header>
@@ -101,7 +121,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <dialog ref={drawer} className="drawer" aria-label="Menu" onClick={(e) => e.target === drawer.current && closeDrawer()}>
         <div className="panel">
           <div className="brand">
-            <span>{room}</span>
+            <span className="who"><img className="logo" src={logo} alt="" />{room}</span>
             <button type="button" className="tbtn" aria-label="Close menu" onClick={closeDrawer}><Icon name="x" /></button>
           </div>
           <Menu path={path} onPick={closeDrawer} />

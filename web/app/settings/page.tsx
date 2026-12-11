@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import Icon from "@/components/Icon";
+import LogoPicker from "@/components/LogoPicker";
 import { Confirm, Field, OnlineTag, PageHeader, Segmented, Switch } from "@/components/ui";
 import { getConfig, saveConfig, type Config, type Device, type DeviceType } from "@/lib/config";
 import { infoOf, isOnline } from "@/lib/devices/common";
 import { connect, connection } from "@/lib/mqtt";
+import { getSession, logout } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
 
@@ -56,6 +58,8 @@ export default function SettingsPage() {
         <div className="fldrow">{text("r1", "Relay 1")}{text("r2", "Relay 2")}</div>
       </section>
 
+      <LogoPicker />
+
       <section className="card">
         <div className="row sp"><h2>Weather</h2><span className="tag m">{cfg.wx.name}</span></div>
         <form className="row" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); findCity(); }}>
@@ -64,6 +68,13 @@ export default function SettingsPage() {
         </form>
         <div className="sm mute">Data from Open-Meteo, refreshed every 15 minutes. Type a city name, then press Search.</div>
       </section>
+
+      {getSession() === "in" && (
+        <section className="card">
+          <div className="sm mute">Signing out removes the device IDs from this browser.</div>
+          <button type="button" className="btn w" onClick={() => logout()}>Log out</button>
+        </section>
+      )}
 
       <section className="card">
         <div className="sm mute">Removes the theme, names, device list, and broker settings from this browser. The ESP32 boards are not affected.</div>
@@ -87,7 +98,7 @@ export default function SettingsPage() {
       <section className="card">
         <div className="row sp">
           <h2>Devices</h2>
-          <button type="button" className="btn s" onClick={() => update({ devices: [...cfg.devices, { id: "", type: "lamp" }] })}><Icon name="plus" size={16} stroke={2.6} />Add</button>
+          {!cfg.managed && <button type="button" className="btn s" onClick={() => update({ devices: [...cfg.devices, { id: "", type: "lamp" }] })}><Icon name="plus" size={16} stroke={2.6} />Add</button>}
         </div>
         {cfg.demo && <div className="sm mute">Demo mode is on: you see simulated devices, and the list below is not used.</div>}
         {cfg.devices.map((d, i) => (
@@ -96,15 +107,16 @@ export default function SettingsPage() {
               <b>{(!cfg.demo && infoOf(d.id).name) || TYPES[d.type]}</b>
               <span className="row" style={{ gap: 8 }}>
                 {!cfg.demo && d.id && <OnlineTag online={isOnline(d.id)} />}
-                <button type="button" className="btn s sq" aria-label="Remove device" onClick={() => update({ devices: cfg.devices.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>
+                {!cfg.managed && <button type="button" className="btn s sq" aria-label="Remove device" onClick={() => update({ devices: cfg.devices.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>}
               </span>
             </div>
-            <div className="fldrow">
+            {!cfg.managed && <div className="fldrow">
               <Field label="Device ID"><input className="mono" style={{ fontSize: 13 }} placeholder="lamp-xxxxxxxx" autoComplete="off" autoCapitalize="off" spellCheck={false} value={d.id} onChange={(e) => setDevice(i, { id: e.target.value.trim() })} /></Field>
               <Field label="Type"><select value={d.type} onChange={(e) => setDevice(i, { type: e.target.value as DeviceType })}>{Object.entries(TYPES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></Field>
-            </div>
+            </div>}
           </div>
         ))}
+        {cfg.managed && <div className="sm mute">This list comes from the server (DEVICES). Change it in Vercel, then redeploy.</div>}
         {!cfg.devices.length && <div className="empty" style={{ padding: 8 }}>No devices yet</div>}
         <button type="button" className="btn p w" onClick={() => { connect(); toast("Reconnecting…"); }}>Apply and reconnect</button>
       </section>

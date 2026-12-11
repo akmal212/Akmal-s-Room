@@ -271,3 +271,15 @@ dialog.scrim{align-items:center}
 .log li{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:13.5px;font-weight:700;border-top:1.5px solid var(--track)}
 .log li:first-child{border-top:0}
 .log time{font-size:12px;flex:none}
+
+/* logo dan layar login */
+.logo{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);object-fit:cover;flex:none}
+.logo.big{width:88px;height:88px;border-radius:22px}
+.brand .who{display:flex;align-items:center;gap:10px;min-width:0}
+.login{max-width:400px;min-height:100dvh;justify-content:center;align-items:center;text-align:center}
+.login form{width:100%;text-align:left}
+.logos{display:flex;flex-wrap:wrap;gap:12px}
+.logos .item{display:flex;flex-direction:column;align-items:center;gap:6px}
+.logos .item>button:first-child{padding:3px;border:2px solid transparent;border-radius:16px;background:none}
+.logos .item>button[aria-pressed=true]{border-color:var(--accent)}
+.logos img{width:64px;height:64px;border-radius:12px;display:block;object-fit:cover}

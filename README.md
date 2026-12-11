@@ -15,7 +15,7 @@ Built with Next.js, React, and TypeScript. It works on phones and desktops.
 | AC | Midea (COOLIX) IR remote: modes, fan speed, temperature, swing, sleep, turbo, timers |
 | Computers | Network scan, ping, and Wake-on-LAN |
 | Window | Open/closed state, distance threshold, and calibration |
-| Settings | Theme, names, weather city, MQTT broker, and device IDs |
+| Settings | Theme, names, logo, weather city, MQTT broker, and device IDs |
 
 There is also a **demo mode** with simulated devices, so you can try everything without any hardware.
 
@@ -37,20 +37,29 @@ Open http://localhost:3000, then either turn on demo mode or add your device IDs
 Browser  <--  MQTT over WebSocket  -->  Broker  <--  MQTT  -->  ESP32 / ESP8266
 ```
 
-- There is no backend. Every page is static, and the browser connects to the broker directly.
+- Every page is static, and the browser connects to the broker directly. Small API routes handle sign-in and logo uploads.
 - Settings and device IDs are stored in the browser (`localStorage`).
 - Topics follow the pattern `home/<deviceID>/...`.
 - IR is one-way, so the AC state shown is tracked from the commands that were sent or received, not reported by the AC.
 
 ## Deploy to Vercel
 
-Import the repository and set **Root Directory** to `web`.
+Import the repository and set **Root Directory** to `web`. Then add these environment variables and redeploy:
+
+| Variable | Value |
+|---|---|
+| `APP_USERNAME`, `APP_PASSWORD` | The single account that can sign in |
+| `AUTH_SECRET` | A random string of at least 16 characters, used to sign the session cookie |
+| `DEVICES` | `lamp:<id>,fan:<id>,ir:<id>,window:<id>` |
+
+For logo uploads, create a **public** Vercel Blob store and connect it to the project. Without `APP_PASSWORD` there is no sign-in screen.
 
 ## Security
 
 The default broker is the public EMQX broker, which has no login. **A device ID is the only thing protecting a device**, so keep the IDs private:
 
 - Never commit them. `.env*` files are ignored by Git.
-- Do not set `NEXT_PUBLIC_DEVICES` on a public deployment, because its value ends up in the JavaScript that anyone can read.
+- `DEVICES` is sent to the browser only after sign-in. Use a long password, because failed attempts are only slowed down, not blocked.
+- Anyone who already knows a device ID can still control that device through the public broker.
 
 The device firmware is not included in this repository.

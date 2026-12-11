@@ -8,6 +8,8 @@ export type Config = {
   broker: string;
   demo: boolean;
   devices: Device[];
+  managed: boolean; // daftar perangkat datang dari server (env var)
+  logo: string; // URL logo terpilih, kosong = bawaan
   r1: string;
   r2: string;
   wx: { name: string; lat: number; lon: number };
@@ -21,15 +23,6 @@ const DEMO_DEVICES: Device[] = [
   { id: "ir-demo", type: "ir" },
 ];
 
-/* Opsional, dari .env.local (tidak masuk Git): "lamp:<id>,fan:<id>". Dipakai kalau browser belum punya daftar. */
-const ENV_DEVICES: Device[] = (process.env.NEXT_PUBLIC_DEVICES ?? "")
-  .split(",")
-  .filter(Boolean)
-  .map((entry) => {
-    const [type, id] = entry.trim().split(":");
-    return { type: type as DeviceType, id };
-  });
-
 let cfg: Config = {
   theme: "system",
   room: "Akmal's Room",
@@ -37,6 +30,8 @@ let cfg: Config = {
   broker: "wss://broker.emqx.io:8084/mqtt",
   demo: false,
   devices: [],
+  managed: false,
+  logo: "",
   r1: "Main light",
   r2: "Light 2",
   wx: { name: "Semarang", lat: -6.9932, lon: 110.4203 },
@@ -56,7 +51,6 @@ export function loadConfig() {
   if (cfg.room === "Kamar Akmal") cfg = { ...cfg, room: "Akmal's Room" };
   if (cfg.r1 === "Lampu utama") cfg = { ...cfg, r1: "Main light" };
   if (cfg.r2 === "Lampu 2") cfg = { ...cfg, r2: "Light 2" };
-  if (!cfg.devices.length && ENV_DEVICES.length) cfg = { ...cfg, devices: ENV_DEVICES };
   loaded = true;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import ActivityLog from "@/components/ActivityLog";
 import Icon from "@/components/Icon";
 import { PageHeader } from "@/components/ui";
@@ -87,6 +88,7 @@ export default function Home() {
         ))}
       </div>
 
+      {shown.length > 0 && <div className="sm mute hint">Tap to switch · hold a card to open its settings</div>}
       {shown.length > 0 && <div className="grid2 tiles">{shown.map((item) => <Tile key={item.key} item={item} />)}</div>}
       {!shown.length && devices().length > 0 && <div className="empty">No devices in this filter</div>}
       {!devices().length && (
@@ -122,7 +124,46 @@ function press(e: MouseEvent<HTMLElement>) {
   setTimeout(() => wrap.remove(), 650);
 }
 
+const HOLD_MS = 550;
+
+/** Tekan lama membuka halaman pengaturan perangkat; ketukan biasa tetap menyalakan/mematikan. */
+function useHold(open: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const start = useRef<[number, number]>([0, 0]);
+  const fired = useRef(false);
+  const cancel = () => clearTimeout(timer.current);
+  return {
+    consumed: () => {
+      const was = fired.current;
+      fired.current = false;
+      return was;
+    },
+    props: {
+      onPointerDown: (e: React.PointerEvent) => {
+        if (e.button > 0) return;
+        fired.current = false;
+        start.current = [e.clientX, e.clientY];
+        cancel();
+        timer.current = setTimeout(() => {
+          fired.current = true;
+          navigator.vibrate?.(25);
+          open();
+        }, HOLD_MS);
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        if (Math.hypot(e.clientX - start.current[0], e.clientY - start.current[1]) > 10) cancel();
+      },
+      onPointerUp: cancel,
+      onPointerLeave: cancel,
+      onPointerCancel: cancel,
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    },
+  };
+}
+
 function Tile({ item }: { item: Item }) {
+  const router = useRouter();
+  const hold = useHold(() => router.push(item.href));
   const lit = item.on && item.online;
   const inner = (
     <>
@@ -138,8 +179,8 @@ function Tile({ item }: { item: Item }) {
     </>
   );
   if (!item.toggle)
-    return <Link href={item.href} className="tile" style={lit ? { background: item.bg, color: "var(--on)" } : undefined}>{inner}</Link>;
+    return <Link href={item.href} className="tile" style={lit ? { background: item.bg, color: "var(--on)" } : undefined} onClick={(e) => hold.consumed() && e.preventDefault()} {...hold.props}>{inner}</Link>;
   return (
-    <button type="button" className="tile" style={{ "--tc": item.bg } as CSSProperties} aria-pressed={lit} disabled={!item.online} onClick={(e) => { press(e); item.toggle?.(); }}>{inner}</button>
+    <button type="button" className="tile" style={{ "--tc": item.bg } as CSSProperties} aria-pressed={lit} aria-disabled={!item.online} title="Hold to open settings" onClick={(e) => { if (hold.consumed() || !item.online) return; press(e); item.toggle?.(); }} {...hold.props}>{inner}</button>
   );
 }

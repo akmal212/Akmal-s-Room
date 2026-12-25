@@ -141,7 +141,7 @@ export function watchResume() {
   };
   const onVisibility = () => {
     if (document.hidden) hiddenAt = Date.now();
-    else resume(hiddenAt > 0 && Date.now() - hiddenAt > 5000);
+    else resume(hiddenAt > 0 && Date.now() - hiddenAt > getConfig().resume * 1000);
   };
   const onOnline = () => resume(true);
   document.addEventListener("visibilitychange", onVisibility);

@@ -12,6 +12,7 @@ import { toast } from "@/lib/toast";
 
 const TYPES: Record<DeviceType, string> = { lamp: "Light", fan: "Fan", ir: "AC (IR)", window: "Window" };
 const THEMES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
+const RESUME = [["10", "10 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"]] as const;
 const CONNECTION = { on: ["Online", "g"], connecting: ["Connecting…", "m"], off: ["Offline", "r"], demo: ["Demo mode", "a"] } as const;
 const update = (patch: Partial<Config>) => {
   saveConfig(patch);
@@ -92,6 +93,9 @@ export default function SettingsPage() {
           <Switch on={cfg.demo} label="Demo mode" onChange={(demo) => { saveConfig({ demo }); connect(); }} />
         </div>
         <Field label="Broker address (WebSocket)"><input className="mono" style={{ fontSize: 13 }} value={cfg.broker} autoComplete="off" spellCheck={false} onChange={(e) => update({ broker: e.target.value })} /></Field>
+        <div className="sm" style={{ fontWeight: 800 }}>Reconnect after away</div>
+        <Segmented value={String(cfg.resume)} options={RESUME} onChange={(v) => update({ resume: Number(v) })} />
+        <div className="sm mute">When you come back after being away longer than this, the app opens a new connection.</div>
         <div className="note">Public EMQX broker with no login. The random device IDs are the only protection, so don’t share them.</div>
       </section>
 

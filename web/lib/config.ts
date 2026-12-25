@@ -6,6 +6,7 @@ export type Config = {
   room: string;
   name: string;
   broker: string;
+  resume: number; // detik ditinggal sebelum sambung ulang saat dibuka lagi
   demo: boolean;
   devices: Device[];
   managed: boolean; // daftar perangkat datang dari server (env var)
@@ -28,6 +29,7 @@ let cfg: Config = {
   room: "Akmal's Room",
   name: "Akmal",
   broker: "wss://broker.emqx.io:8084/mqtt",
+  resume: 60,
   demo: false,
   devices: [],
   managed: false,

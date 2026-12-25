@@ -18,7 +18,7 @@ export function resetEvents() {
 const WOL_ERRORS: Record<string, string> = { busy: "ESP32 is busy", wifi: "ESP32 has no WiFi", id: "Unknown ID", mac: "Invalid MAC", ip: "Invalid IP", name: "Name is empty", full: "List is full (max 8)", no_ip: "Computer has no IP", no_target: "Target not found", send: "Failed to send packet" };
 const CALIBRATE_ERRORS: Record<string, string> = { nodata: "The sensor reads no distance. Check the sensor and metal plate position.", unstable: "Unstable reading. Close the window fully, then try again.", arg: "Invalid margin (0 to 20 cm)." };
 
-type Result = { ok?: boolean; cmd?: string; err?: string; value?: number; dist?: number; code?: string; action?: string; id?: number; ping?: string };
+type Result = { ok?: boolean; cmd?: string; err?: string; value?: number; dist?: number; code?: string; action?: string; id?: number; online?: boolean; mismatch?: boolean; seen_mac?: string };
 
 export function handleEvent(id: string, key: string, payload: string) {
   let o: Result & Found & { state?: string };
@@ -47,7 +47,10 @@ function wolResult(id: string, r: Result) {
   if (r.action === "remove") toast("Removed");
   if (r.action === "ping" && r.id != null) {
     const checked = "Checked " + new Date().toTimeString().slice(0, 5);
-    pingNotes[`${id}/${r.id}`] = r.ping === "mismatch" ? { text: "MAC mismatch", mismatch: true } : { text: checked };
+    // firmware: IP menjawab tapi MAC-nya lain = online:false + mismatch:true
+    pingNotes[`${id}/${r.id}`] = r.mismatch
+      ? { mismatch: true, text: `Another device answered (${r.seen_mac ?? "unknown MAC"}). Check the IP and MAC.` }
+      : { text: r.online ? checked : `No reply · ${checked}` };
   }
 }
 

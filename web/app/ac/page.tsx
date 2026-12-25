@@ -4,7 +4,7 @@ import { DeviceCard, DeviceHeader, NoDevice, OfflineFoot } from "@/components/de
 import Icon from "@/components/Icon";
 import { Field, Segmented } from "@/components/ui";
 import { firstOf } from "@/lib/config";
-import { isOnline } from "@/lib/devices/common";
+import { isOnline, offlineLabel } from "@/lib/devices/common";
 import { AC_MAX, AC_MIN, AC_PRESETS, acKey, acOff, acOn, fanLabel, flipAc, fanLocked, FANS, irOf, KEYS, modeLabel, MODES, rememberAc, type AcSetting } from "@/lib/devices/ir";
 import { pad } from "@/lib/format";
 import { publish } from "@/lib/mqtt";
@@ -68,7 +68,7 @@ function Ac({ id }: { id: string }) {
         <div className="col">
           <div className={`hero${lit ? "" : " off"}`} style={lit ? { background: "var(--cyan)" } : undefined}>
             <div className="row sp">
-              <div className="sm" style={{ opacity: 0.8 }}>{!online ? "Offline" : ac.on ? "On" : has ? "Off" : "No command yet"}</div>
+              <div className="sm" style={{ opacity: 0.8 }}>{!online ? offlineLabel(id) : ac.on ? "On" : has ? "Off" : "No command yet"}</div>
               {has && <span className={`tag ${tone} src`}>{source}</span>}
             </div>
             <div className="row sp">

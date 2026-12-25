@@ -144,7 +144,7 @@ function lamp(id: string, key: string, payload: string, o: State) {
       if (!c) return;
       c.online ??= Math.random() > 0.5;
       report(id);
-      send(id, "wol/result", { action: "ping", ok: true, id: c.id, ping: c.online ? "online" : "offline" });
+      send(id, "wol/result", { action: "ping", ok: true, id: c.id, online: c.online, mismatch: false });
     });
   }
   report(id);

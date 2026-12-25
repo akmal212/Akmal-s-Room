@@ -4,7 +4,7 @@ import Icon from "@/components/Icon";
 import LogoPicker from "@/components/LogoPicker";
 import { Confirm, Field, OnlineTag, PageHeader, Segmented, Switch } from "@/components/ui";
 import { getConfig, saveConfig, type Config, type Device, type DeviceType } from "@/lib/config";
-import { infoOf, isOnline } from "@/lib/devices/common";
+import { infoOf, isOnline, isPending } from "@/lib/devices/common";
 import { connect, connection } from "@/lib/mqtt";
 import { getSession, logout } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
@@ -106,7 +106,7 @@ export default function SettingsPage() {
             <div className="row sp">
               <b>{(!cfg.demo && infoOf(d.id).name) || TYPES[d.type]}</b>
               <span className="row" style={{ gap: 8 }}>
-                {!cfg.demo && d.id && <OnlineTag online={isOnline(d.id)} />}
+                {!cfg.demo && d.id && <OnlineTag online={isOnline(d.id)} pending={isPending(d.id)} />}
                 {!cfg.managed && <button type="button" className="btn s sq" aria-label="Remove device" onClick={() => update({ devices: cfg.devices.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>}
               </span>
             </div>

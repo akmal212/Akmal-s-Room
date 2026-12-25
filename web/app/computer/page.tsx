@@ -4,7 +4,7 @@ import { NoDevice } from "@/components/device";
 import Icon from "@/components/Icon";
 import { Confirm, Field, OnlineTag, PageHeader, Sheet } from "@/components/ui";
 import { firstOf, getConfig } from "@/lib/config";
-import { isOnline } from "@/lib/devices/common";
+import { isOnline, isPending } from "@/lib/devices/common";
 import { found, pingNotes, type Found } from "@/lib/events";
 import { publish } from "@/lib/mqtt";
 import { json, topic, useStore } from "@/lib/store";
@@ -35,7 +35,7 @@ function Computers({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title="Computers" sub={`Wake-on-LAN via the light's ESP32 · ${list.length} / 8 saved`} right={<OnlineTag online={online} labels={["ESP32 online", "ESP32 offline"]} />} />
+      <PageHeader title="Computers" sub={`Wake-on-LAN via the light's ESP32 · ${list.length} / 8 saved`} right={<OnlineTag online={online} pending={isPending(id)} labels={["ESP32 online", "ESP32 offline"]} />} />
       <button type="button" className="btn b w" style={{ height: 50, fontSize: 15 }} disabled={!online} onClick={() => setScanning(true)}><Icon name="scan" stroke={2.4} />Scan network</button>
 
 <div className="cols">
@@ -54,8 +54,9 @@ function Computers({ id }: { id: string }) {
               </div>
               <span className={`tag ${tone}`}>{label}</span>
             </div>
+            {note?.mismatch && <div className="sm mute">{note.text}</div>}
             <div className="row" style={{ gap: 8 }}>
-              <span className="sm mute grow">{note && !note.mismatch ? note.text : c.online == null ? "Press Ping to check" : ""}</span>
+              <span className="sm mute grow">{note ? (note.mismatch ? "" : note.text) : c.online == null ? "Press Ping to check" : ""}</span>
               <button type="button" className="btn s" disabled={!online || !c.ip} onClick={() => { publish(id, "wol/ping", c.id); toast("Checking…"); }}><Icon name="ping" size={18} stroke={2.4} />Ping</button>
               <button type="button" className="btn s p" disabled={!online} onClick={() => publish(id, "wol/wake", c.id)}><Icon name="power" size={18} stroke={2.4} />Wake</button>
               <button type="button" className="btn s sq" aria-label={`Remove ${c.name}`} disabled={!online} onClick={() => setRemoving(c)}><Icon name="trash" size={16} /></button>

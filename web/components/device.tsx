@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import Icon from "./Icon";
 import { Confirm, OnlineTag, PageHeader } from "./ui";
-import { infoOf, isOnline, lastSeen, uptimeOf } from "@/lib/devices/common";
+import { infoOf, isOnline, isPending, lastSeen, uptimeOf } from "@/lib/devices/common";
 import { duration } from "@/lib/format";
 import { publish } from "@/lib/mqtt";
 import { useTick } from "@/lib/store";
@@ -15,7 +15,7 @@ export function DeviceHeader({ id, title, sub }: { id: string; title: string; su
   const up = uptimeOf(id);
   const seen = lastSeen(id);
   const state = online ? ` · up ${up == null ? "–" : duration(up)}` : seen ? ` · last online ${seen}` : "";
-  return <PageHeader title={title} sub={sub ?? `Firmware ${infoOf(id).fw ?? "–"}${state}`} right={<OnlineTag online={online} />} />;
+  return <PageHeader title={title} sub={sub ?? `Firmware ${infoOf(id).fw ?? "–"}${state}`} right={<OnlineTag online={online} pending={isPending(id)} />} />;
 }
 
 export function NoDevice({ title, type }: { title: string; type: string }) {
@@ -31,6 +31,7 @@ export function NoDevice({ title, type }: { title: string; type: string }) {
 /** Baris bawah kartu status saat perangkat offline. */
 export function OfflineFoot({ id }: { id: string }) {
   const seen = lastSeen(id);
+  if (isPending(id)) return <div className="sm" style={{ opacity: 0.8 }}>Connecting, waiting for the device status…</div>;
   return (
     <>
       {seen && (

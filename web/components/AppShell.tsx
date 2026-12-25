@@ -7,7 +7,7 @@ import Icon from "./Icon";
 import Login from "./Login";
 import { getConfig, isLoaded, loadConfig } from "@/lib/config";
 import { DEFAULT_LOGO } from "@/lib/logo";
-import { connect, connection } from "@/lib/mqtt";
+import { connect, connection, watchResume } from "@/lib/mqtt";
 import { checkSession, getSession } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
 import { useToast } from "@/lib/toast";
@@ -53,9 +53,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
     if (getConfig().managed) connect();
     notify();
     checkSession();
+    const unwatch = watchResume();
     const media = matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", notify);
-    return () => media.removeEventListener("change", notify);
+    return () => {
+      unwatch();
+      media.removeEventListener("change", notify);
+    };
   }, []);
 
   useEffect(() => {

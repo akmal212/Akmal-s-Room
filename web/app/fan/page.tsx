@@ -2,7 +2,7 @@
 import { DeviceCard, DeviceHeader, NoDevice, OfflineFoot } from "@/components/device";
 import Icon from "@/components/Icon";
 import { firstOf } from "@/lib/config";
-import { isOnline } from "@/lib/devices/common";
+import { isOnline, offlineLabel } from "@/lib/devices/common";
 import { fanOf, setFan } from "@/lib/devices/fan";
 import { duration } from "@/lib/format";
 import { secondsSince, topic, useStore, useTick } from "@/lib/store";
@@ -30,7 +30,7 @@ export default function FanPage() {
         <div className="row sp">
           <div>
             <div className="sm" style={{ opacity: 0.8 }}>Fan status</div>
-            <div className="stt">{!online ? "Offline" : !has ? "Waiting" : fan.on ? "On" : "Off"}</div>
+            <div className="stt">{!online ? offlineLabel(id) : !has ? "Waiting" : fan.on ? "On" : "Off"}</div>
             {lit && <div className="tnum" style={{ font: "800 22px var(--font-display)", marginTop: 2 }}>{duration(fan.onSeconds)}</div>}
           </div>
           <span className={`bic${lit ? " spin" : ""}`} style={lit ? { background: "rgba(255,255,255,.6)", color: "#101410" } : undefined}><Icon name="fan" size={38} stroke={2} /></span>

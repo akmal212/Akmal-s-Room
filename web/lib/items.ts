@@ -9,6 +9,7 @@ import { duration } from "./format";
 
 export type Item = {
   key: string;
+  id: string;
   icon: string;
   name: string;
   sub: string;
@@ -26,7 +27,7 @@ export function homeItems(): Item[] {
   const cfg = getConfig();
   return devices().flatMap(({ id, type }): Item[] => {
     const online = isOnline(id);
-    const base = { online };
+    const base = { online, id };
     if (type === "lamp") {
       const L = lampOf(id);
       return [

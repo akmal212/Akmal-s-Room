@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui";
 import WeatherCard from "@/components/WeatherCard";
 import { devices, getConfig, saveConfig } from "@/lib/config";
 import { greeting } from "@/lib/format";
+import { offlineLabel } from "@/lib/devices/common";
 import { homeItems, setAll, type Item } from "@/lib/items";
 import { connect, connection } from "@/lib/mqtt";
 import { notify, useStore } from "@/lib/store";
@@ -173,7 +174,7 @@ function Tile({ item }: { item: Item }) {
       </span>
       <span className="tx">
         <span className="nm">{item.name}</span>
-        <span className="st">{item.online ? item.sub : "Offline"}</span>
+        <span className="st">{item.online ? item.sub : offlineLabel(item.id)}</span>
       </span>
       {item.icon === "strip" && <span className={`lbar${lit ? " rb" : ""}`} />}
     </>

@@ -5,7 +5,7 @@ import LedControls from "@/components/led/Controls";
 import LedSchedules from "@/components/led/Schedules";
 import { PageHeader, Segmented, Switch } from "@/components/ui";
 import { firstOf } from "@/lib/config";
-import { isOnline } from "@/lib/devices/common";
+import { isOnline, offlineLabel } from "@/lib/devices/common";
 import { EFFECTS, lampOf, setLed } from "@/lib/devices/lamp";
 import { useStore } from "@/lib/store";
 
@@ -24,7 +24,7 @@ export default function LedPage() {
     <>
       <PageHeader
         title="LED Strip"
-        sub={!online ? "Device offline" : led.on ? `${EFFECTS[led.effect] ?? led.effect}, ${led.active || led.count} LEDs on` : "Off"}
+        sub={!online ? offlineLabel(id) : led.on ? `${EFFECTS[led.effect] ?? led.effect}, ${led.active || led.count} LEDs on` : "Off"}
         right={<Switch large on={led.on} label="LED strip" disabled={!online} onChange={(on) => setLed(id, on)} />}
       />
       <Segmented value={tab} options={TABS} onChange={setTab} />

@@ -13,6 +13,11 @@ let status: Connection = "off";
 let attempt = 0;
 export const connection = () => status;
 
+/* Setelah tersambung, beri waktu pesan retained datang sebelum perangkat yang diam dianggap offline. */
+let settled = false;
+let settleTimer: ReturnType<typeof setTimeout>;
+export const isSettled = () => settled;
+
 const setStatus = (s: Connection) => {
   status = s;
   notify();
@@ -63,10 +68,15 @@ function receive(id: string, key: string, payload: string) {
   ensureSync(id);
 }
 
+function close() {
+  const old = client;
+  client = null; // dilepas dulu supaya event dari koneksi lama diabaikan
+  old?.end(true);
+}
+
 export async function connect() {
-  const mine = ++attempt;
-  client?.end(true);
-  client = null;
+  attempt++;
+  close();
   demo.stop();
   resetStore();
   resetEvents();
@@ -77,28 +87,67 @@ export async function connect() {
     return;
   }
   if (!devices().length) return setStatus("off");
+  await open();
+}
+
+async function open() {
+  const mine = ++attempt;
+  close();
   setStatus("connecting");
+  const cfg = getConfig();
   const mqtt = (await import("mqtt")).default;
   if (mine !== attempt) return;
+  let next: MqttClient;
   try {
-    client = mqtt.connect(cfg.broker, {
+    next = mqtt.connect(cfg.broker, {
       clientId: "web-" + Math.random().toString(16).slice(2, 10),
       reconnectPeriod: 3000,
       connectTimeout: 8000,
+      keepalive: 20,
       clean: true,
     });
   } catch {
     toast("Invalid broker address");
     return setStatus("off");
   }
-  client.on("connect", () => {
-    devices().forEach((d) => client?.subscribe(`home/${d.id}/#`));
+  client = next;
+  const current = () => next === client;
+  next.on("connect", () => {
+    if (!current()) return;
+    devices().forEach((d) => next.subscribe(`home/${d.id}/#`));
+    settled = false;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      settled = true;
+      notify();
+    }, 4000);
     setStatus("on");
   });
-  client.on("reconnect", () => setStatus("connecting"));
-  client.on("close", () => setStatus("off"));
-  client.on("message", (path, body) => {
+  next.on("reconnect", () => current() && setStatus("connecting"));
+  next.on("close", () => current() && setStatus("off"));
+  next.on("error", () => {}); // "close" menyusul, mqtt.js mencoba lagi sendiri
+  next.on("message", (path, body) => {
+    if (!current()) return;
     const m = /^home\/([^/]+)\/(.+)$/.exec(path);
     if (m) receive(m[1], m[2], body.toString());
   });
+}
+
+/* Browser HP membekukan tab di belakang dan koneksinya sering mati diam-diam: sambung ulang saat kembali. */
+export function watchResume() {
+  let hiddenAt = 0;
+  const resume = (force: boolean) => {
+    if (client && (force || !client.connected)) open();
+  };
+  const onVisibility = () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else resume(hiddenAt > 0 && Date.now() - hiddenAt > 5000);
+  };
+  const onOnline = () => resume(true);
+  document.addEventListener("visibilitychange", onVisibility);
+  addEventListener("online", onOnline);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisibility);
+    removeEventListener("online", onOnline);
+  };
 }

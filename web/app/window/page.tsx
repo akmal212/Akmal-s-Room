@@ -5,7 +5,7 @@ import Icon from "@/components/Icon";
 import { Field } from "@/components/ui";
 import { firstOf, getConfig } from "@/lib/config";
 import { demo } from "@/lib/demo";
-import { isOnline } from "@/lib/devices/common";
+import { isOnline, offlineLabel } from "@/lib/devices/common";
 import { windowOf } from "@/lib/devices/window";
 import { calibration } from "@/lib/events";
 import { publish } from "@/lib/mqtt";
@@ -68,7 +68,7 @@ function WindowView({ id }: { id: string }) {
         <div className="row sp">
           <div>
             <div className="sm" style={{ opacity: 0.8 }}>Window status</div>
-            <div className="stt">{!online ? "Offline" : !w.has ? "Waiting" : state}</div>
+            <div className="stt">{!online ? offlineLabel(id) : !w.has ? "Waiting" : state}</div>
           </div>
           <span className="bic" style={live ? { background: "rgba(255,255,255,.6)", color: "#101410" } : undefined}><Icon name={w.has && !w.closed ? "windowo" : "window"} size={38} stroke={2} /></span>
         </div>

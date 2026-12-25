@@ -14,11 +14,11 @@ export function PageHeader({ title, sub, right }: { title: ReactNode; sub?: Reac
   );
 }
 
-export function OnlineTag({ online, labels = ["Online", "Offline"] }: { online: boolean; labels?: [string, string] }) {
+export function OnlineTag({ online, pending, labels = ["Online", "Offline"] }: { online: boolean; pending?: boolean; labels?: [string, string] }) {
   return (
-    <span className={`tag ${online ? "g" : "r"}`}>
+    <span className={`tag ${online ? "g" : pending ? "m" : "r"}`}>
       <i className={`dot${online ? " on" : ""}`} />
-      {online ? labels[0] : labels[1]}
+      {online ? labels[0] : pending ? "Connecting…" : labels[1]}
     </span>
   );
 }

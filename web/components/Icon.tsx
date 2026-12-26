@@ -20,6 +20,7 @@ const ICONS: Record<string, string> = {
   chev: '<path d="m9 6 6 6-6 6"/>', minus: '<path d="M5 12h14"/>',
   window: '<rect x="4" y="3" width="16" height="15" rx="1.5"/><path d="M12 3v15M4 10.5h16M2.5 21h19"/>',
   windowo: '<rect x="3" y="3" width="18" height="15" rx="1.5"/><path d="M12 3v15M2.5 21h19"/><path d="M12 5.5 18 4v12.5L12 15Z"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4.5V11h-6.5"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', chevl: '<path d="m15 6-6 6 6 6"/>',
 };
 

@@ -9,6 +9,7 @@ Built with Next.js, React, and TypeScript. It works on phones and desktops.
 | Page | What it does |
 |---|---|
 | Home | Weather, device tiles, all on / all off, recent activity |
+| Weather | 24-hour and 7-day forecast, temperature and rain charts, UV, wind, sunrise and sunset (open it from the weather card) |
 | Light | Two relays, a dimmer, and daily on/off times |
 | LED Strip | Color, brightness, animation effects, and weekly schedules |
 | Fan | On/off, running time, and where the last change came from |

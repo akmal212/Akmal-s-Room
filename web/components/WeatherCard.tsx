@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
+import { DayRows, HourStrip, WxIcon, WxSky } from "./forecast";
 import Icon from "./Icon";
-import { wxIcon } from "./wxIcon";
 import { useWeather } from "@/lib/weather";
 
 export default function WeatherCard() {
@@ -18,13 +19,15 @@ export default function WeatherCard() {
       </button>
     );
   return (
-    <button type="button" className="card wx" onClick={refresh} aria-label={`${city} weather: ${w.temp} degrees, ${w.label}. Tap to refresh`}>
+    <Link href="/weather" className="card wx" aria-label={`${city} weather: ${w.temp} degrees, ${w.label}. Open the forecast`}>
+      <WxSky kind={w.kind} night={w.night} />
       <div className="row" style={{ gap: 12 }}>
-        <span style={{ display: "flex" }} dangerouslySetInnerHTML={{ __html: wxIcon(w.kind, w.night) }} />
+        <WxIcon kind={w.kind} night={w.night} />
         <div className="grow">
           <div className="tmp">{w.temp}°<small> feels {w.feels}°</small></div>
           <div style={{ fontSize: 13.5, fontWeight: 700 }}>{w.label} · {city}</div>
         </div>
+        <Icon name="chev" size={18} stroke={2.6} />
       </div>
       <div className="st4">
         <span>Humidity<b>{w.humidity}%</b></span>
@@ -32,7 +35,12 @@ export default function WeatherCard() {
         <span>Rain<b>{w.rain}%</b></span>
         <span>High<b>{w.high}°</b></span>
       </div>
+      {/* tambahan khusus layar lebar */}
+      <span className="wx-more">
+        <HourStrip hours={w.hours.slice(0, 6)} />
+        <DayRows days={w.days.slice(0, 5)} />
+      </span>
       {failed && <div className="sm mute">Update failed, showing the last data.</div>}
-    </button>
+    </Link>
   );
 }

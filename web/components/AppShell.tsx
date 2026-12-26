@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Icon from "./Icon";
 import Login from "./Login";
 import { getConfig, isLoaded, loadConfig } from "@/lib/config";
@@ -12,27 +12,42 @@ import { checkSession, getSession } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
 import { useToast } from "@/lib/toast";
 
-const PAGES = [
-  { href: "/", icon: "home", label: "Home" },
-  { href: "/light", icon: "bulb", label: "Light" },
-  { href: "/led", icon: "strip", label: "LED Strip" },
-  { href: "/fan", icon: "fan", label: "Fan" },
-  { href: "/ac", icon: "ac", label: "AC" },
-  { href: "/computer", icon: "pc", label: "Computers" },
-  { href: "/window", icon: "window", label: "Window" },
-  { href: "/settings", icon: "gear", label: "Settings" },
+/* Menu dikelompokkan menurut papan yang mengendalikannya. */
+const GROUPS = [
+  { title: "", pages: [{ href: "/", icon: "home", label: "Home" }] },
+  {
+    title: "ESP32-S3 · Desk",
+    pages: [
+      { href: "/light", icon: "bulb", label: "Light" },
+      { href: "/led", icon: "strip", label: "LED Strip" },
+      { href: "/computer", icon: "pc", label: "Computers" },
+    ],
+  },
+  {
+    title: "ESP8266",
+    pages: [
+      { href: "/fan", icon: "fan", label: "Fan" },
+      { href: "/ac", icon: "ac", label: "AC" },
+      { href: "/window", icon: "window", label: "Window" },
+    ],
+  },
+  { title: "", pages: [{ href: "/settings", icon: "gear", label: "Settings" }] },
 ];
 const DOT = { on: "dot on", demo: "dot on", connecting: "dot", off: "dot" } as const;
-const SIDEBAR_KEY = "kamar-sidebar";
 
 function Menu({ path, onPick }: { path: string; onPick?: () => void }) {
   return (
     <nav className="menu" aria-label="Main navigation">
-      {PAGES.map((p) => (
-        <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} title={p.label} onClick={onPick}>
-          <Icon name={p.icon} />
-          <span>{p.label}</span>
-        </Link>
+      {GROUPS.map((g, i) => (
+        <div key={i} className="mgrp" role={g.title ? "group" : undefined} aria-label={g.title || undefined}>
+          {g.title && <div className="mh" aria-hidden="true">{g.title}</div>}
+          {g.pages.map((p) => (
+            <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} title={p.label} onClick={onPick}>
+              <Icon name={p.icon} />
+              <span>{p.label}</span>
+            </Link>
+          ))}
+        </div>
       ))}
     </nav>
   );
@@ -45,6 +60,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const ready = isLoaded();
   const toastRef = useRef<HTMLDivElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
+  // Di layar lebar sidebar selalu mulai terbuka; lipatan hanya berlaku selama web tidak dimuat ulang.
+  const [mini, setMini] = useState(false);
 
   // Setelan ada di localStorage, jadi isi halaman baru digambar setelah termuat di browser.
   useEffect(() => {
@@ -94,11 +111,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const logo = chosen || DEFAULT_LOGO;
   if (session === "out") return <Login room={room} logo={logo} />;
 
-  const mini = localStorage.getItem(SIDEBAR_KEY) === "mini";
-  const toggleSidebar = () => {
-    localStorage.setItem(SIDEBAR_KEY, mini ? "full" : "mini");
-    notify();
-  };
   const closeDrawer = () => drawer.current?.close();
 
   return (
@@ -106,7 +118,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <aside className="side">
         <div className="brand">
           <span className="who"><img className="logo" src={logo} alt="" />{room}</span>
-          <button type="button" className="tbtn" aria-label={mini ? "Open sidebar" : "Close sidebar"} aria-expanded={!mini} onClick={toggleSidebar}>
+          <button type="button" className="tbtn" aria-label={mini ? "Open sidebar" : "Close sidebar"} aria-expanded={!mini} onClick={() => setMini(!mini)}>
             <Icon name={mini ? "menu" : "chevl"} />
           </button>
         </div>

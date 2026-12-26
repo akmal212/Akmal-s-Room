@@ -4,6 +4,7 @@ import { isOnline } from "./devices/common";
 import { fanOf, setFan } from "./devices/fan";
 import { acOff, acOn, irOf, modeLabel } from "./devices/ir";
 import { EFFECTS, lampOf, setDimmer, setLed, setRelay, toggleDimmer } from "./devices/lamp";
+import { powerOf } from "./devices/power";
 import { windowOf } from "./devices/window";
 import { duration } from "./format";
 
@@ -49,6 +50,10 @@ export function homeItems(): Item[] {
       const W = windowOf(id);
       const sub = !W.has ? "Waiting for data" : `${W.closed ? "Closed" : "Open"}${W.distance > 0 ? ` · ${W.distance.toFixed(1)} cm` : ""}`;
       return [{ ...base, key: id, icon: W.has && !W.closed ? "windowo" : "window", name: "Window", sub, on: W.has, bg: W.closed ? "var(--accent)" : "var(--amber)", info: true, href: "/window" }];
+    }
+    if (type === "power") {
+      const P = powerOf(id);
+      return [{ ...base, key: id, icon: "bolt", name: "Power", sub: !P.has ? "Waiting for data" : P.ok ? `${Math.round(P.p)} W` : "No reading", on: P.ok, bg: "var(--accent)", info: true, href: "/power" }];
     }
     return [];
   });

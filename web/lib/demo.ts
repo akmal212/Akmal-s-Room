@@ -34,8 +34,9 @@ const initial: Record<Device["type"], () => State> = {
   fan: () => ({ state: "OFF", source: "MQTT", since: 0 }),
   ir: () => ({ last: "OFF", temp: 0, code: "B27BE0", source: "boot", count: 0, rx: 0, on: null, off: null }),
   window: () => ({ open: false, threshold: 6, dist: 3.4 }),
+  power: () => ({ energy: 128.4, backlight: 30 }),
 };
-const names: Record<Device["type"], string> = { lamp: "Room light", fan: "Fan", ir: "IR AC", window: "Window" };
+const names: Record<Device["type"], string> = { lamp: "Room light", fan: "Fan", ir: "IR AC", window: "Window", power: "Power meter" };
 
 function report(id: string) {
   const s = states[id];
@@ -54,6 +55,10 @@ function report(id: string) {
   } else if (s.type === "ir") {
     const left = (end: number) => Math.max(0, Math.round((end - Date.now()) / 1000));
     send(id, "status", { last: s.last, code: s.code, source: s.source, count: s.count, rx: s.rx, temp: s.last === "ON" ? s.temp : undefined, timer_on: s.on ? { left_s: left(s.on.end), temp: s.on.temp } : undefined, timer_off: s.off ? { left_s: left(s.off.end) } : undefined, ...stamp() });
+  } else if (s.type === "power") {
+    const v = 221 + Math.random() * 2, p = 145 + Math.random() * 12, pf = 0.92;
+    s.energy += p / 720000;
+    send(id, "status", { ok: true, v: +v.toFixed(1), i: +(p / v / pf).toFixed(3), p: +p.toFixed(1), e: +s.energy.toFixed(3), hz: 50, pf, backlight: s.backlight, sheets: "ok", sheets_age: seconds % 300, ...stamp() });
   } else {
     s.dist = Math.round(((s.open ? 14.2 : 3.4) + (Math.random() - 0.5) * 0.4) * 10) / 10;
     send(id, "status", { state: s.dist < s.threshold ? "CLOSED" : "OPEN", dist: s.dist, threshold: s.threshold, ...stamp() });
@@ -78,8 +83,8 @@ function tick() {
       if (s.on && Date.now() >= s.on.end) { sendAc(s, "ON", s.on.temp, "timer"); s.on = null; report(id); }
       if (s.off && Date.now() >= s.off.end) { sendAc(s, "OFF", 0, "timer"); s.off = null; report(id); }
     }
-    if (s.type === "window" && seconds % 5 === 0) report(id);
-    if (seconds % 30 === 0) online(id);
+    if ((s.type === "window" || s.type === "power") && seconds % 5 === 0) report(id);
+    if (seconds % 30 === 0 && !s.updating) online(id);
   });
 }
 
@@ -214,6 +219,16 @@ export const demo = {
       later(id, 3000, () => online(id));
       return;
     }
+    if (payload === "/ota") {
+      s.updating = true;
+      send(id, "result", { ok: true, cmd: "ota", ip: "192.168.1.50" });
+      send(id, "availability", "offline");
+      later(id, 20000, () => {
+        s.updating = false;
+        online(id);
+      });
+      return;
+    }
     let o: State = {};
     try {
       o = JSON.parse(payload) ?? {};
@@ -221,6 +236,11 @@ export const demo = {
     if (s.type === "lamp") return lamp(id, key, payload, o);
     if (s.type === "ir") return ir(id, payload, o);
     if (s.type === "window") return win(id, payload, o);
+    if (s.type === "power") {
+      if (o.backlight != null) s.backlight = o.backlight;
+      send(id, "result", { ok: true, cmd: o.backlight != null ? "backlight" : payload.slice(1) });
+      return report(id);
+    }
     if (o.power) {
       if (o.power === "ON" && s.state !== "ON") s.since = Date.now();
       s.state = o.power;

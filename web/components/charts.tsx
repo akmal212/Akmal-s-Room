@@ -98,7 +98,7 @@ export function Chart({ data, label, unit, color, type = "line", height = 160, z
               <text x={LEFT - 6} y={py(t) + 3.5} textAnchor="end">{t}</text>
             </g>
           ))}
-          {data.map((p, i) => i % every === 0 && <text key={i} x={px(i)} y={height - 5} textAnchor={i === 0 && !bar ? "start" : "middle"}>{p.x}</text>)}
+          {data.map((p, i) => i % every === 0 && <text key={i} x={px(i)} y={height - 5} textAnchor="middle">{p.x}</text>)}
           {bar ? (
             data.map((p, i) => p.y != null && p.y > lo && <path key={i} d={column(i)} fill={color} opacity={at == null || at === i ? 1 : 0.45} />)
           ) : (

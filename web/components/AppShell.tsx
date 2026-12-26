@@ -31,6 +31,7 @@ const GROUPS = [
       { href: "/window", icon: "window", label: "Window" },
     ],
   },
+  { title: "ESP32", pages: [{ href: "/power", icon: "bolt", label: "Power" }] },
   { title: "", pages: [{ href: "/settings", icon: "gear", label: "Settings" }] },
 ];
 const DOT = { on: "dot on", demo: "dot on", connecting: "dot", off: "dot" } as const;

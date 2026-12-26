@@ -10,7 +10,7 @@ import { getSession, logout } from "@/lib/session";
 import { notify, useStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
 
-const TYPES: Record<DeviceType, string> = { lamp: "Light", fan: "Fan", ir: "AC (IR)", window: "Window" };
+const TYPES: Record<DeviceType, string> = { lamp: "Light", fan: "Fan", ir: "AC (IR)", window: "Window", power: "Power meter" };
 const THEMES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
 const RESUME = [["10", "10 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"]] as const;
 const CONNECTION = { on: ["Online", "g"], connecting: ["Connecting…", "m"], off: ["Offline", "r"], demo: ["Demo mode", "a"] } as const;

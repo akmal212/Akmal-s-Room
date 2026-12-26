@@ -1,4 +1,5 @@
 import { connection, isSettled } from "../mqtt";
+import { updateOf } from "../ota";
 import { json, receivedAt, topic } from "../store";
 
 export type Info = { type?: string; name?: string; fw?: string; ip?: string; rssi?: number; reset?: string; uptime_s?: number; ts?: number };
@@ -7,7 +8,7 @@ const linked = () => connection() === "on" || connection() === "demo";
 export const isOnline = (id: string) => linked() && topic(id, "availability") === "online";
 /** Status perangkat belum diketahui: web belum tersambung, atau datanya belum datang. */
 export const isPending = (id: string) => !linked() || (connection() === "on" && !isSettled() && topic(id, "availability") === undefined);
-export const offlineLabel = (id: string) => (isPending(id) ? "Connecting…" : "Offline");
+export const offlineLabel = (id: string) => (updateOf(id) ? "Update mode" : isPending(id) ? "Connecting…" : "Offline");
 export const infoOf = (id: string) => json<Info>(id, "info") ?? {};
 
 /** Uptime (detik) yang terus berjalan; null kalau offline supaya tidak menampilkan data basi. */

@@ -2,6 +2,7 @@
 import { resetActivity } from "./activity";
 import { devices } from "./config";
 import { codeName, learnAc } from "./devices/ir";
+import { endUpdate, resetUpdates, updateResult } from "./ota";
 import { toast } from "./toast";
 
 export type Found = { ip: string; mac: string };
@@ -12,6 +13,7 @@ const scanState: Record<string, string> = {};
 
 export function resetEvents() {
   resetActivity();
+  resetUpdates();
   [found, pingNotes, calibration, scanState].forEach((o) => Object.keys(o).forEach((k) => delete o[k]));
 }
 
@@ -21,6 +23,7 @@ const CALIBRATE_ERRORS: Record<string, string> = { nodata: "The sensor reads no 
 type Result = { ok?: boolean; cmd?: string; err?: string; value?: number; dist?: number; code?: string; action?: string; id?: number; online?: boolean; mismatch?: boolean; seen_mac?: string };
 
 export function handleEvent(id: string, key: string, payload: string) {
+  if (key === "availability" && payload === "online") endUpdate(id);
   let o: Result & Found & { state?: string };
   try {
     o = JSON.parse(payload);
@@ -36,6 +39,8 @@ export function handleEvent(id: string, key: string, payload: string) {
   const type = devices().find((d) => d.id === id)?.type;
   if (type === "ir" && key === "status") learnAc(id, o);
   if (key !== "result") return;
+  if (o.cmd === "ota") return updateResult(id, o);
+  if (type === "power") powerResult(o);
   if (type === "window") windowResult(id, o);
   if (type === "ir") irResult(o);
 }
@@ -60,6 +65,12 @@ function windowResult(id: string, r: Result) {
   } else if (r.cmd === "threshold") {
     toast(r.ok ? `Threshold on device: ${r.value} cm` : r.err === "arg" ? "Threshold must be 2 to 400 cm" : `Failed: ${r.err}`);
   } else if (r.cmd === "portal" && r.ok) toast("Portal opened. Look for the Jendela-Setup WiFi");
+}
+
+function powerResult(r: Result) {
+  if (!r.ok) return toast("Failed: " + (r.err === "arg" ? "invalid value" : (r.err ?? "unknown")));
+  if (r.cmd === "backlight") toast("Display setting saved");
+  if (r.cmd === "portal") toast("Portal opened. Look for the PowerMeter-Setup WiFi");
 }
 
 function irResult(r: Result) {

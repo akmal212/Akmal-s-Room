@@ -1,5 +1,5 @@
 // Setelan dan daftar perangkat (localStorage). Nanti diganti database per akun, cukup di file ini.
-export type DeviceType = "lamp" | "fan" | "ir" | "window";
+export type DeviceType = "lamp" | "fan" | "ir" | "window" | "power";
 export type Device = { id: string; type: DeviceType };
 export type Config = {
   theme: "light" | "dark" | "system";
@@ -22,6 +22,7 @@ const DEMO_DEVICES: Device[] = [
   { id: "fan-demo", type: "fan" },
   { id: "window-demo", type: "window" },
   { id: "ir-demo", type: "ir" },
+  { id: "power-demo", type: "power" },
 ];
 
 let cfg: Config = {

@@ -1,7 +1,7 @@
 import type { MqttClient } from "mqtt";
 import { recordActivity } from "./activity";
 import { demo } from "./demo";
-import { devices, getConfig } from "./config";
+import { devices, getConfig, type DeviceType } from "./config";
 import { handleEvent, resetEvents } from "./events";
 import { notify, receiveTopic, resetStore, topic } from "./store";
 import { toast } from "./toast";
@@ -49,15 +49,21 @@ export function publish(id: string, suffix: string, payload: string | number | o
   else toast("Not connected to the broker");
 }
 
-/* Protokol v3: kalau daftar retained belum ada padahal ESP online, minta /sync (maks 1x per 15 dtk). */
+/* Kalau data retained belum ada padahal ESP online, minta dikirim ulang (maks 1x per 15 dtk). */
+const NEEDED: Partial<Record<DeviceType, [keys: string[], cmd: string]>> = {
+  lamp: [["led/sched/state", "wol/devices"], "/sync"],
+  power: [["info"], "/status"],
+};
 const syncAt: Record<string, number> = {};
 function ensureSync(id: string) {
-  const lamp = devices().find((d) => d.id === id)?.type === "lamp";
-  if (getConfig().demo || !lamp || topic(id, "availability") !== "online") return;
-  const missing = () => topic(id, "led/sched/state") === undefined || topic(id, "wol/devices") === undefined;
+  const type = devices().find((d) => d.id === id)?.type;
+  const needed = type && NEEDED[type];
+  if (getConfig().demo || !needed || topic(id, "availability") !== "online") return;
+  const [keys, cmd] = needed;
+  const missing = () => keys.some((k) => topic(id, k) === undefined);
   if (!missing() || Date.now() - (syncAt[id] ?? 0) < 15000) return;
   syncAt[id] = Date.now();
-  setTimeout(() => missing() && publish(id, "cmd", "/sync"), 1500);
+  setTimeout(() => missing() && publish(id, "cmd", cmd), 1500);
 }
 
 function receive(id: string, key: string, payload: string) {

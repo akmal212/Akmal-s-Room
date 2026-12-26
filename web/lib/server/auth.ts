@@ -15,7 +15,7 @@ const env = () => ({
 /** Tanpa APP_PASSWORD, web berjalan tanpa login. */
 export const authEnabled = () => !!env().password;
 
-const same = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+export const same = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
 // Username dan password ikut ditandatangani: kalau diganti, sesi lama langsung mati.
 function sign(expires: number) {

@@ -9,7 +9,7 @@ type Payload = { state?: string; power?: string; source?: string; last?: string;
 const KEY = "kamar-log";
 const MAX = 20;
 const SOURCES: Record<string, string> = { mqtt: "Web", MQTT: "Web", remote: "Remote", timer: "Timer", Button: "Button", IR: "IR remote" };
-const NAMES = { lamp: "Light controller", fan: "Fan", ir: "AC controller", window: "Window sensor" };
+const NAMES = { lamp: "Light controller", fan: "Fan", ir: "AC controller", window: "Window sensor", power: "Power meter" };
 
 let log: Entry[] | null = null;
 let seen: Record<string, string> = {};

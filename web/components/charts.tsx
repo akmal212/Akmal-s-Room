@@ -2,7 +2,8 @@
 // Grafik SVG satu seri (garis atau batang), tanpa library. Sentuh/arahkan atau tombol panah untuk membaca nilai.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-export type Point = { x: string; y: number | null };
+/** short = label sumbu; "" = titik ini tidak diberi label. */
+export type Point = { x: string; y: number | null; short?: string };
 
 type Props = {
   data: Point[];
@@ -57,7 +58,8 @@ export function Chart({ data, label, unit, color, type = "line", height = 160, z
   const slot = iw / (bar ? n : Math.max(n - 1, 1));
   const px = (i: number) => LEFT + (bar ? slot * (i + 0.5) : n === 1 ? iw / 2 : slot * i);
   const py = (v: number) => TOP + ih - ((v - lo) / (hi - lo)) * ih;
-  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 46))));
+  const labelled = data.flatMap((p, i) => (p.short === "" ? [] : [i]));
+  const every = Math.max(1, Math.ceil(labelled.length / Math.max(1, Math.floor(iw / 46))));
   const barWidth = Math.max(1, Math.min(24, slot - 2));
 
   // garis terputus di data yang kosong
@@ -98,7 +100,7 @@ export function Chart({ data, label, unit, color, type = "line", height = 160, z
               <text x={LEFT - 6} y={py(t) + 3.5} textAnchor="end">{t}</text>
             </g>
           ))}
-          {data.map((p, i) => i % every === 0 && <text key={i} x={px(i)} y={height - 5} textAnchor="middle">{p.x}</text>)}
+          {labelled.map((i, k) => k % every === 0 && <text key={i} x={px(i)} y={height - 5} textAnchor="middle">{data[i].short ?? data[i].x}</text>)}
           {bar ? (
             data.map((p, i) => p.y != null && p.y > lo && <path key={i} d={column(i)} fill={color} opacity={at == null || at === i ? 1 : 0.45} />)
           ) : (

@@ -16,7 +16,7 @@ Built with Next.js, React, and TypeScript. It works on phones and desktops.
 | AC | Midea (COOLIX) IR remote: modes, fan speed, temperature, swing, sleep, turbo, timers |
 | Computers | Network scan, ping, and Wake-on-LAN |
 | Window | Open/closed state, distance threshold, and calibration |
-| Power | Live voltage, current, power, and energy, a chart for today, and kWh per day |
+| Power | Live gauges with adjustable limits, power and energy history (1 hour to 30 days), cost in rupiah, energy counter reset, and history deletion |
 | Settings | Theme, names, logo, weather city, MQTT broker, and device IDs |
 
 There is also a **demo mode** with simulated devices, so you can try everything without any hardware.
@@ -39,7 +39,7 @@ Open http://localhost:3000, then either turn on demo mode or add your device IDs
 Browser  <--  MQTT over WebSocket  -->  Broker  <--  MQTT  -->  ESP32 / ESP8266
 ```
 
-- Every page is static, and the browser connects to the broker directly. Small API routes handle sign-in, logo uploads, the power history, and the scheduled reboot.
+- Every page is static, and the browser connects to the broker directly. Small API routes handle sign-in, logo uploads, the power history and its price settings, and the scheduled reboot.
 - Settings and device IDs are stored in the browser (`localStorage`).
 - Topics follow the pattern `home/<deviceID>/...`.
 - IR is one-way, so the AC state shown is tracked from the commands that were sent or received, not reported by the AC.
@@ -56,7 +56,7 @@ Import the repository and set **Root Directory** to `web`. Then add these enviro
 | `SHEETS_URL`, `SHEETS_KEY` | Optional. Apps Script web app URL and its key, for the power history |
 | `CRON_SECRET` | Optional. A random string of at least 16 characters, for the scheduled reboot |
 
-For logo uploads, create a **public** Vercel Blob store and connect it to the project. Without `APP_PASSWORD` there is no sign-in screen.
+For logo uploads and the power price settings, create a **public** Vercel Blob store and connect it to the project. Without `APP_PASSWORD` there is no sign-in screen.
 
 ### Scheduled reboot
 

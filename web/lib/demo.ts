@@ -57,7 +57,7 @@ function report(id: string) {
     send(id, "status", { last: s.last, code: s.code, source: s.source, count: s.count, rx: s.rx, temp: s.last === "ON" ? s.temp : undefined, timer_on: s.on ? { left_s: left(s.on.end), temp: s.on.temp } : undefined, timer_off: s.off ? { left_s: left(s.off.end) } : undefined, ...stamp() });
   } else if (s.type === "power") {
     const v = 221 + Math.random() * 2, p = 145 + Math.random() * 12, pf = 0.92;
-    s.energy += p / 720000;
+    s.energy += p / 1800000;
     send(id, "status", { ok: true, v: +v.toFixed(1), i: +(p / v / pf).toFixed(3), p: +p.toFixed(1), e: +s.energy.toFixed(3), hz: 50, pf, backlight: s.backlight, sheets: "ok", sheets_age: seconds % 300, ...stamp() });
   } else {
     s.dist = Math.round(((s.open ? 14.2 : 3.4) + (Math.random() - 0.5) * 0.4) * 10) / 10;
@@ -83,7 +83,7 @@ function tick() {
       if (s.on && Date.now() >= s.on.end) { sendAc(s, "ON", s.on.temp, "timer"); s.on = null; report(id); }
       if (s.off && Date.now() >= s.off.end) { sendAc(s, "OFF", 0, "timer"); s.off = null; report(id); }
     }
-    if ((s.type === "window" || s.type === "power") && seconds % 5 === 0) report(id);
+    if (seconds % (s.type === "power" ? 2 : 5) === 0 && (s.type === "window" || s.type === "power")) report(id);
     if (seconds % 30 === 0 && !s.updating) online(id);
   });
 }
@@ -238,6 +238,7 @@ export const demo = {
     if (s.type === "window") return win(id, payload, o);
     if (s.type === "power") {
       if (o.backlight != null) s.backlight = o.backlight;
+      if (payload === "/reset_energy") s.energy = 0;
       send(id, "result", { ok: true, cmd: o.backlight != null ? "backlight" : payload.slice(1) });
       return report(id);
     }

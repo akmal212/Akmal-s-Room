@@ -350,3 +350,13 @@ a.wx{text-decoration:none}
 .chart .end{stroke:var(--card);stroke-width:2}
 .chart .tip{position:absolute;top:-6px;transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
 .chart .tip b{font-weight:800}
+/* ---- gauge power meter ---- */
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gg{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.gg figcaption{font-size:12.5px;font-weight:800;color:var(--mute)}
+.gg svg{width:100%;max-width:220px;display:block}
+.gg .fill{transition:stroke-dasharray .6s var(--ease),stroke .3s}
+.gg text{font-size:8px;font-weight:700;fill:var(--mute);font-variant-numeric:tabular-nums}
+.gg text.val{font:800 18px var(--font-display),sans-serif;fill:var(--fg)}
+.gset{margin:0;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gset legend{font-weight:800;padding:0 0 6px}

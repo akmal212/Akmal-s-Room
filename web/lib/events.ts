@@ -68,7 +68,9 @@ function windowResult(id: string, r: Result) {
 }
 
 function powerResult(r: Result) {
+  if (!r.ok && r.cmd === "reset_energy") return toast(r.err === "sensor" ? "The PZEM sensor does not answer" : "The meter did not reset");
   if (!r.ok) return toast("Failed: " + (r.err === "arg" ? "invalid value" : (r.err ?? "unknown")));
+  if (r.cmd === "reset_energy") toast("Energy counter reset");
   if (r.cmd === "backlight") toast("Display setting saved");
   if (r.cmd === "portal") toast("Portal opened. Look for the PowerMeter-Setup WiFi");
 }

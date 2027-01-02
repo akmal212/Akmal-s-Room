@@ -3,7 +3,7 @@ import { recordActivity } from "./activity";
 import { demo } from "./demo";
 import { devices, getConfig, type DeviceType } from "./config";
 import { handleEvent, resetEvents } from "./events";
-import { notify, receiveTopic, resetStore, topic } from "./store";
+import { liveAt, notify, receiveTopic, resetStore, topic } from "./store";
 import { toast } from "./toast";
 
 export type Connection = "off" | "connecting" | "on" | "demo";
@@ -55,6 +55,15 @@ const NEEDED: Partial<Record<DeviceType, [keys: string[], cmd: string]>> = {
   power: [["info"], "/status"],
 };
 const syncAt: Record<string, number> = {};
+/* "offline" yang tersimpan di broker bisa basi: tanyai perangkatnya, yang hidup langsung menjawab. */
+const probedAt: Record<string, number> = {};
+function probe(id: string) {
+  if (getConfig().demo || topic(id, "availability") !== "offline" || liveAt(id, "availability")) return;
+  if (Date.now() - (probedAt[id] ?? 0) < 15000) return;
+  probedAt[id] = Date.now();
+  publish(id, "cmd", "/status");
+}
+
 function ensureSync(id: string) {
   const type = devices().find((d) => d.id === id)?.type;
   const needed = type && NEEDED[type];
@@ -72,6 +81,7 @@ function receive(id: string, key: string, payload: string, retained = false) {
   receiveTopic(id, key, payload, retained);
   handleEvent(id, key, payload);
   ensureSync(id);
+  probe(id);
 }
 
 function close() {
@@ -126,7 +136,7 @@ async function open() {
     settleTimer = setTimeout(() => {
       settled = true;
       notify();
-    }, 4000);
+    }, 10_000); // broker publik kadang baru mengirim data setelah 6 dtk lebih
     setStatus("on");
   });
   next.on("reconnect", () => current() && setStatus("connecting"));

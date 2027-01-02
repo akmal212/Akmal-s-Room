@@ -47,7 +47,7 @@ function write(id: string, k: string, value: string, retained = false) {
 }
 
 export function setTopic(id: string, k: string, value: string) {
-  write(id, k, value);
+  write(id, k, value, true); // ubahan lokal, bukan kabar dari perangkat
   notify();
 }
 

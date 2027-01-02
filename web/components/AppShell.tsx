@@ -32,6 +32,8 @@ const GROUPS = [
     ],
   },
   { title: "ESP32", pages: [{ href: "/power", icon: "bolt", label: "Power" }] },
+  // halaman di luar app ini: tautan biasa, supaya tidak di-prefetch
+  { title: "ThinkPad", pages: [{ href: "/api/print/open", icon: "printer", label: "Print", external: true }] },
   { title: "", pages: [{ href: "/settings", icon: "gear", label: "Settings" }] },
 ];
 const DOT = { on: "dot on", demo: "dot on", connecting: "dot", off: "dot" } as const;
@@ -42,12 +44,19 @@ function Menu({ path, onPick }: { path: string; onPick?: () => void }) {
       {GROUPS.map((g, i) => (
         <div key={i} className="mgrp" role={g.title ? "group" : undefined} aria-label={g.title || undefined}>
           {g.title && <div className="mh" aria-hidden="true">{g.title}</div>}
-          {g.pages.map((p) => (
-            <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} title={p.label} onClick={onPick}>
-              <Icon name={p.icon} />
-              <span>{p.label}</span>
-            </Link>
-          ))}
+          {g.pages.map((p) => {
+            const body = (
+              <>
+                <Icon name={p.icon} />
+                <span>{p.label}</span>
+              </>
+            );
+            return "external" in p ? (
+              <a key={p.href} href={p.href} title={p.label} onClick={onPick}>{body}</a>
+            ) : (
+              <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} title={p.label} onClick={onPick}>{body}</Link>
+            );
+          })}
         </div>
       ))}
     </nav>

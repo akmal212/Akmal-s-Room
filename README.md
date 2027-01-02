@@ -55,12 +55,17 @@ Import the repository and set **Root Directory** to `web`. Then add these enviro
 | `DEVICES` | `lamp:<id>,fan:<id>,ir:<id>,window:<id>,power:<id>` |
 | `SHEETS_URL`, `SHEETS_KEY` | Optional. Apps Script web app URL and its key, for the power history |
 | `CRON_SECRET` | Optional. A random string of at least 16 characters, for the scheduled reboot |
+| `PRINT_URL`, `PRINT_KEY` | Optional. Address of the home print server and a random string of at least 16 characters shared with it |
 
 For logo uploads and the power price settings, create a **public** Vercel Blob store and connect it to the project. Without `APP_PASSWORD` there is no sign-in screen.
 
 ### Scheduled reboot
 
 `GET /api/reboot` with the header `Authorization: Bearer <CRON_SECRET>` restarts every online device. It skips the fan while it is running and the AC while a timer is set. Call it once a day from a scheduler such as cron-job.org.
+
+### Printing
+
+**Print** in the menu opens `<PRINT_URL>/print`, a page served by a separate home server (not part of this repository). Only a signed-in user gets there: the link carries `?ticket=<expires>.<signature>`, where `expires` is in milliseconds (5 minutes ahead) and `signature` is the base64url HMAC-SHA256 of `"print\n<expires>"` with `PRINT_KEY`. The server must reject a missing, wrong or expired ticket.
 
 ### Firmware updates
 

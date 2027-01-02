@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Icon from "@/components/Icon";
 import LogoPicker from "@/components/LogoPicker";
+import PrinterSettings from "@/components/PrinterSettings";
 import { Confirm, Field, OnlineTag, PageHeader, Segmented, Switch } from "@/components/ui";
 import { getConfig, saveConfig, type Config, type Device, type DeviceType } from "@/lib/config";
 import { infoOf, isOnline, isPending } from "@/lib/devices/common";
@@ -83,6 +84,8 @@ export default function SettingsPage() {
       </section>
 </div>
 <div className="col">
+      {getSession() === "in" && <PrinterSettings />}
+
       <section className="card">
         <div className="row sp"><h2>MQTT connection</h2><span className={`tag ${tone}`}>{status}</span></div>
         <div className="row sp">

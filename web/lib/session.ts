@@ -3,7 +3,7 @@ import { getConfig, saveConfig, type Device } from "./config";
 import { connect } from "./mqtt";
 import { notify } from "./store";
 
-export type Session = "checking" | "open" | "in" | "out";
+export type Session = "checking" | "open" | "in" | "out" | "guest";
 
 let session: Session = "checking";
 export const getSession = () => session;
@@ -13,7 +13,13 @@ const set = (next: Session) => {
   notify();
 };
 
-function apply(data: { auth: boolean; devices: Device[] }) {
+function apply(data: { auth: boolean; guest?: boolean; devices: Device[] }) {
+  if (data.guest) {
+    const stored = getConfig().managed;
+    if (stored) saveConfig({ managed: false, devices: [] });
+    session = "guest";
+    return stored; // true = sambungan lama harus diputus
+  }
   const managed = data.auth && data.devices.length > 0;
   const changed = managed && JSON.stringify(data.devices) !== JSON.stringify(getConfig().devices);
   saveConfig(managed ? { managed, devices: data.devices } : { managed });
@@ -64,4 +70,5 @@ export async function login(username: string, password: string) {
 export async function logout() {
   await fetch("/api/session", { method: "DELETE" });
   forget();
+  await checkSession(); // kalau password dimatikan, jadi tamu
 }

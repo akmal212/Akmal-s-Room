@@ -11,8 +11,13 @@ const LISTEN_MS = 6000; // cukup untuk pesan retained dan status power meter yan
 type Status = { state?: string; timer_on?: object; timer_off?: object };
 
 /** Alasan untuk tidak me-reboot perangkat sekarang, atau kosong kalau boleh. */
-function busy(type: string, availability?: string, raw?: string) {
-  if (availability !== "online") return "offline";
+function busy(type: string, availability?: string, raw?: string, info?: string) {
+  // availability di broker publik kadang basi: info yang masih baru juga berarti hidup
+  let ts = 0;
+  try {
+    ts = Number(JSON.parse(info ?? "{}")?.ts) || 0;
+  } catch {}
+  if (availability !== "online" && !(Date.now() / 1000 - ts < 75)) return "offline";
   let status: Status = {};
   try {
     status = JSON.parse(raw ?? "{}") ?? {};
@@ -39,12 +44,12 @@ export async function GET(request: NextRequest) {
     });
     const seen: Record<string, string> = {};
     client.on("message", (topic, body) => void (seen[topic] = body.toString()));
-    await client.subscribeAsync(devices.flatMap(({ id }) => [`home/${id}/availability`, `home/${id}/status`]));
+    await client.subscribeAsync(devices.flatMap(({ id }) => [`home/${id}/availability`, `home/${id}/status`, `home/${id}/info`]));
     await new Promise((resolve) => setTimeout(resolve, LISTEN_MS));
 
     const results = [];
     for (const { type, id } of devices) {
-      const reason = busy(type, seen[`home/${id}/availability`], seen[`home/${id}/status`]);
+      const reason = busy(type, seen[`home/${id}/availability`], seen[`home/${id}/status`], seen[`home/${id}/info`]);
       if (!reason) await client.publishAsync(`home/${id}/cmd`, "/reboot", { qos: 1 });
       results.push({ type, result: reason ? `skipped: ${reason}` : "rebooting" }); // tanpa device ID
     }

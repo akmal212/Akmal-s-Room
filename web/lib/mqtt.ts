@@ -66,10 +66,10 @@ function ensureSync(id: string) {
   setTimeout(() => missing() && publish(id, "cmd", cmd), 1500);
 }
 
-function receive(id: string, key: string, payload: string) {
+function receive(id: string, key: string, payload: string, retained = false) {
   recordActivity(id, key, payload);
   if (hold[id] > Date.now() && HOLD_KEYS.test(key)) return;
-  receiveTopic(id, key, payload);
+  receiveTopic(id, key, payload, retained);
   handleEvent(id, key, payload);
   ensureSync(id);
 }
@@ -132,10 +132,10 @@ async function open() {
   next.on("reconnect", () => current() && setStatus("connecting"));
   next.on("close", () => current() && setStatus("off"));
   next.on("error", () => {}); // "close" menyusul, mqtt.js mencoba lagi sendiri
-  next.on("message", (path, body) => {
+  next.on("message", (path, body, packet) => {
     if (!current()) return;
     const m = /^home\/([^/]+)\/(.+)$/.exec(path);
-    if (m) receive(m[1], m[2], body.toString());
+    if (m) receive(m[1], m[2], body.toString(), packet.retain);
   });
 }
 

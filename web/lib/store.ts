@@ -1,7 +1,8 @@
 // State mentah dari MQTT: payload terakhir per perangkat dan topik.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-type DeviceState = { t: Record<string, string>; at: Record<string, number> };
+/* live = waktu terakhir pesan datang langsung dari broker, bukan salinan retained */
+type DeviceState = { t: Record<string, string>; at: Record<string, number>; live: Record<string, number> };
 
 let data: Record<string, DeviceState> = {};
 let version = 0;
@@ -23,10 +24,12 @@ export const useStore = () =>
     () => 0,
   );
 
-const dev = (id: string) => (data[id] ??= { t: {}, at: {} });
+const dev = (id: string) => (data[id] ??= { t: {}, at: {}, live: {} });
 
 export const topic = (id: string, k: string): string | undefined => dev(id).t[k];
 export const receivedAt = (id: string, k: string) => dev(id).at[k] ?? 0;
+
+export const liveAt = (id: string, k: string) => dev(id).live[k] ?? 0;
 
 export function json<T = Record<string, unknown>>(id: string, k: string): T | null {
   try {
@@ -36,10 +39,11 @@ export function json<T = Record<string, unknown>>(id: string, k: string): T | nu
   }
 }
 
-function write(id: string, k: string, value: string) {
+function write(id: string, k: string, value: string, retained = false) {
   const d = dev(id);
   d.t[k] = value;
   d.at[k] = Date.now();
+  if (!retained) d.live[k] = d.at[k];
 }
 
 export function setTopic(id: string, k: string, value: string) {
@@ -49,8 +53,8 @@ export function setTopic(id: string, k: string, value: string) {
 
 /* Pesan MQTT datang beruntun (apalagi saat baru tersambung): cukup gambar ulang sekali per frame. */
 let queued = false;
-export function receiveTopic(id: string, k: string, value: string) {
-  write(id, k, value);
+export function receiveTopic(id: string, k: string, value: string, retained = false) {
+  write(id, k, value, retained);
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => {

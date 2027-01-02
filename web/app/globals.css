@@ -281,6 +281,7 @@ dialog.scrim{align-items:center}
 .brand .who{display:flex;align-items:center;gap:10px;min-width:0}
 .login{max-width:400px;min-height:100dvh;justify-content:center;align-items:center;text-align:center}
 .login form{width:100%;text-align:left}
+.guest{width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}
 .logos{display:flex;flex-wrap:wrap;gap:12px}
 .logos .item{display:flex;flex-direction:column;align-items:center;gap:6px}
 .logos .item>button:first-child{padding:3px;border:2px solid transparent;border-radius:16px;background:none}

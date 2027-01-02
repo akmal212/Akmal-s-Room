@@ -65,7 +65,11 @@ For logo uploads and the power price settings, create a **public** Vercel Blob s
 
 ### Printing
 
-**Print** in the menu opens `<PRINT_URL>/print`, a page served by a separate home server (not part of this repository). Only a signed-in user gets there: the link carries `?ticket=<expires>.<signature>`, where `expires` is in milliseconds (5 minutes ahead) and `signature` is the base64url HMAC-SHA256 of `"print\n<expires>"` with `PRINT_KEY`. The server must reject a missing, wrong or expired ticket.
+**Print** in the menu opens `<PRINT_URL>/print`, a page served by a separate home server (not part of this repository). The link carries `?ticket=<expires>.<hours>.<signature>&back=<this site>`: `expires` is in milliseconds, `hours` is how long the print page stays signed in, and `signature` is the base64url HMAC-SHA256 of `"print\n<expires>\n<hours>\n<back>"` with `PRINT_KEY`. The server must reject a missing, wrong or expired ticket.
+
+The site reads the server status and the test print schedule from `<PRINT_URL>/print/admin`, sending `x-print-auth: <expires>.<HMAC of "admin\n<expires>">`.
+
+**Printer settings** (in Settings, signed in) needs the Blob store. Turning **Require password** off lets anyone with the link print, without signing in. Devices, device IDs and settings still need the password.
 
 ### Firmware updates
 

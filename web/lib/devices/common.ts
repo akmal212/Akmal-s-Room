@@ -1,11 +1,21 @@
 import { connection, isSettled } from "../mqtt";
 import { updateOf } from "../ota";
-import { json, receivedAt, topic } from "../store";
+import { json, liveAt, receivedAt, topic } from "../store";
 
 export type Info = { type?: string; name?: string; fw?: string; ip?: string; rssi?: number; reset?: string; uptime_s?: number; ts?: number };
 
 const linked = () => connection() === "on" || connection() === "demo";
-export const isOnline = (id: string) => linked() && topic(id, "availability") === "online";
+/* Perangkat mengirim `info` tiap 60 dtk. Catatan availability "offline" di broker publik kadang basi padahal
+   perangkatnya hidup, jadi detak yang masih baru juga dihitung online. */
+function beating(id: string) {
+  const beat = liveAt(id, "info");
+  const said = liveAt(id, "availability"); // 0 = belum ada kabar langsung sejak tersambung
+  if (beat > said && Date.now() - beat < 150_000) return true;
+  // baru dibuka: belum ada detak langsung, pakai cap waktu info yang tersimpan (di bawah jeda Last Will ~90 dtk)
+  const ts = infoOf(id).ts;
+  return !said && !!ts && Date.now() / 1000 - ts < 75;
+}
+export const isOnline = (id: string) => linked() && (topic(id, "availability") === "online" || beating(id));
 /** Status perangkat belum diketahui: web belum tersambung, atau datanya belum datang. */
 export const isPending = (id: string) => !linked() || (connection() === "on" && !isSettled() && topic(id, "availability") === undefined);
 export const offlineLabel = (id: string) => (updateOf(id) ? "Update mode" : isPending(id) ? "Connecting…" : "Offline");

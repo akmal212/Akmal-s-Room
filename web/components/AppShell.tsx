@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Guest from "./Guest";
 import Icon from "./Icon";
 import Login from "./Login";
 import { getConfig, isLoaded, loadConfig } from "@/lib/config";
@@ -120,6 +121,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { room, logo: chosen } = getConfig();
   const logo = chosen || DEFAULT_LOGO;
   if (session === "out") return <Login room={room} logo={logo} />;
+  if (session === "guest") return <Guest room={room} logo={logo} />;
 
   const closeDrawer = () => drawer.current?.close();
 

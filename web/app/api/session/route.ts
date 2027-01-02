@@ -1,13 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authEnabled, canSign, checkLogin, COOKIE, createToken, envDevices, MAX_AGE, signedIn } from "@/lib/server/auth";
+import { readPrintSettings } from "@/lib/server/print";
 
 export const dynamic = "force-dynamic";
 
 const session = () => ({ auth: true, devices: envDevices() });
 
-export function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
   if (!authEnabled()) return NextResponse.json({ auth: false, devices: [] });
-  if (!signedIn(request)) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!signedIn(request)) {
+    // password dimatikan: tamu tanpa daftar perangkat
+    if (!(await readPrintSettings()).requirePassword) return NextResponse.json({ auth: true, guest: true, devices: [] });
+    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  }
   return NextResponse.json(session());
 }
 

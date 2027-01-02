@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Field } from "./ui";
 import { login } from "@/lib/session";
 
-export default function Login({ room, logo }: { room: string; logo: string }) {
+export default function Login({ room, logo, onBack }: { room: string; logo: string; onBack?: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,6 +28,7 @@ export default function Login({ room, logo }: { room: string; logo: string }) {
         {error && <div className="note" role="alert">{error}</div>}
         <button type="submit" className="btn p w" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
+      {onBack && <button type="button" className="btn w" onClick={onBack}>Back</button>}
     </main>
   );
 }
